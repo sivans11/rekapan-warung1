@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pencatatan Hutang Makanan</title>
+<style>
+:root{--primary:#2563eb;--primary-dark:#1d4ed8;--bg:#f3f6fb;--card:#fff;--text:#172033;--muted:#667085;--line:#e5eaf2;--danger:#dc2626;--green:#15803d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font-family:Arial,Helvetica,sans-serif;color:var(--text)}
+header{background:linear-gradient(135deg,#1e40af,#3b82f6);color:white;padding:28px 20px}
+.header-inner{max-width:1150px;margin:auto}
+header h1{margin:0 0 8px;font-size:25px}
+header p{margin:0;color:#dbeafe}
+main{max-width:1150px;margin:22px auto;padding:0 16px 35px}
+.layout{display:grid;grid-template-columns:320px 1fr;gap:18px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;box-shadow:0 4px 18px rgba(16,24,40,.04)}
+h2{font-size:17px;margin:0 0 15px}
+h3{font-size:14px;margin:18px 0 8px}
+label{display:block;font-size:13px;font-weight:600;margin:11px 0 6px}
+input,select,button{font:inherit}
+input,select{width:100%;border:1px solid #cfd7e3;border-radius:8px;padding:10px 11px;background:#fff;color:var(--text)}
+input:focus,select:focus{outline:2px solid #bfdbfe;border-color:var(--primary)}
+button{border:0;border-radius:8px;padding:10px 13px;background:var(--primary);color:white;font-weight:600;cursor:pointer}
+button:hover{background:var(--primary-dark)}
+button.secondary{background:#eaf0f8;color:#263449}
+button.secondary:hover{background:#dce6f3}
+button.danger{background:#fee2e2;color:#b91c1c}
+button.danger:hover{background:#fecaca}
+.inline{display:flex;gap:7px}
+.inline input{min-width:0;flex:1}
+.full{width:100%;margin-top:10px}
+.people{list-style:none;padding:0;margin:8px 0 0;max-height:260px;overflow:auto}
+.people li{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border:1px solid var(--line);border-radius:8px;margin-top:6px;cursor:pointer}
+.people li.active{background:#eff6ff;border-color:#93c5fd;color:#1d4ed8;font-weight:700}
+.people small{color:var(--muted);font-weight:400}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.form-grid .wide{grid-column:1/-1}
+.selected{padding:10px 12px;border-radius:8px;background:#f1f5f9;color:#334155;font-size:14px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:end;margin-bottom:12px}
+.toolbar .filter{min-width:170px;flex:1}
+.summary{display:flex;gap:12px;flex-wrap:wrap;margin:12px 0}
+.stat{background:#eff6ff;border-radius:10px;padding:12px 15px;min-width:180px}
+.stat span{display:block;color:var(--muted);font-size:12px;margin-bottom:5px}
+.stat strong{font-size:19px;color:#1d4ed8}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:650px}
+th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:13px}
+th{background:#f8fafc;color:#475467}
+td.amount{font-weight:700;white-space:nowrap}
+.actions{display:flex;gap:6px}
+.actions button{padding:7px 9px;font-size:12px}
+.empty{text-align:center;color:var(--muted);padding:28px}
+.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:12px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}header h1{font-size:21px}.form-grid{grid-template-columns:1fr}.form-grid .wide{grid-column:auto}}
+</style>
+</head>
+<body>
+<header><div class="header-inner">
+<h1>📒 Pencatatan Hutang Makanan</h1>
+<p>Kelola kelompok, anggota, dan catatan hutang berdasarkan tanggal.</p>
+</div></header>
+<main>
+<div class="layout">
+<aside class="card">
+<h2>Kelompok & Anggota</h2>
+<label for="groupName">Buat kelompok baru</label>
+<div class="inline"><input id="groupName" placeholder="Contoh: Kelompok Kantor"><button id="addGroup">Tambah</button></div>
+<label for="groupSelect">Pilih kelompok</label>
+<select id="groupSelect"><option value="">-- Pilih kelompok --</option></select>
+<h3>Tambah nama anggota</h3>
+<div class="inline"><input id="personName" placeholder="Nama anggota"><button id="addPerson">Tambah</button></div>
+<h3>Daftar nama</h3>
+<ul class="people" id="peopleList"><li><small>Pilih kelompok terlebih dahulu.</small></li></ul>
+<p class="note">Klik nama anggota untuk memilihnya sebelum memasukkan catatan hutang.</p>
+</aside>
+
+<section>
+<div class="card">
+<h2>Tambah Catatan Hutang</h2>
+<div class="selected" id="selectedPerson">Nama terpilih: belum ada</div>
+<div class="form-grid">
+<div><label for="debtDate">Tanggal hutang</label><input type="date" id="debtDate"></div>
+<div><label for="food">Nama makanan</label><input id="food" placeholder="Contoh: Nasi goreng"></div>
+<div><label for="amount">Jumlah hutang (Rp)</label><input id="amount" type="number" min="1" step="1" placeholder="Contoh: 15000"></div>
+<div><label for="note">Catatan (opsional)</label><input id="note" placeholder="Contoh: makan siang"></div>
+</div>
+<button class="full" id="saveDebt">Simpan Hutang</button>
+</div>
+
+<div class="card" style="margin-top:18px">
+<h2>Riwayat Hutang</h2>
+<div class="toolbar">
+<div class="filter"><label for="filterGroup">Kelompok</label><select id="filterGroup"><option value="">Semua kelompok</option></select></div>
+<div class="filter"><label for="filterDate">Tanggal</label><input type="date" id="filterDate"></div>
+<div class="filter"><label for="filterPerson">Nama anggota</label><select id="filterPerson"><option value="">Semua nama</option></select></div>
+<button class="secondary" id="resetFilter">Reset Filter</button>
+</div>
+<div class="summary">
+<div class="stat"><span>Total hutang ditampilkan</span><strong id="total">Rp0</strong></div>
+<div class="stat"><span>Jumlah catatan</span><strong id="count">0</strong></div>
+</div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Tanggal</th><th>Kelompok</th><th>Nama</th><th>Makanan</th><th>Hutang</th><th>Catatan</th><th>Aksi</th></tr></thead>
+<tbody id="debtRows"><tr><td colspan="7" class="empty">Belum ada catatan hutang.</td></tr></tbody>
+</table>
+</div>
+<p class="note">Data disimpan di penyimpanan browser pada perangkat ini (localStorage). Jika data browser dihapus atau berpindah perangkat, data tidak otomatis ikut berpindah. Simpan cadangan secara berkala.</p>
+</div>
+</section>
+</div>
+</main>
+<script>
+const STORAGE_KEY = "catatanHutangMakanan_v1";
+let data = loadData();
+let selectedPersonId = null;
+
+function loadData(){
+  try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {groups:[], people:[], debts:[]}; }
+  catch { return {groups:[], people:[], debts:[]}; }
+}
+function persist(){ localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+function id(){ return (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random()); }
+function rupiah(n){ return new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(n); }
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function currentGroup(){ return document.getElementById("groupSelect").value; }
+
+function renderGroups(){
+  const select=document.getElementById("groupSelect");
+  const filter=document.getElementById("filterGroup");
+  const old=select.value, oldFilter=filter.value;
+  select.innerHTML='<option value="">-- Pilih kelompok --</option>'+data.groups.map(g=>`<option value="${g.id}">${escapeHtml(g.name)}</option>`).join("");
+  filter.innerHTML='<option value="">Semua kelompok</option>'+data.groups.map(g=>`<option value="${g.id}">${escapeHtml(g.name)}</option>`).join("");
+  if(data.groups.some(g=>g.id===old)) select.value=old;
+  if(data.groups.some(g=>g.id===oldFilter)) filter.value=oldFilter;
+  renderPeople(); renderFilterPeople(); renderDebts();
+}
+function renderPeople(){
+  const gid=currentGroup(), list=document.getElementById("peopleList");
+  const people=data.people.filter(p=>p.groupId===gid);
+  if(!gid){list.innerHTML='<li><small>Pilih kelompok terlebih dahulu.</small></li>';selectedPersonId=null;updateSelected();return;}
+  if(!people.length){list.innerHTML='<li><small>Belum ada nama di kelompok ini.</small></li>';selectedPersonId=null;updateSelected();return;}
+  if(!people.some(p=>p.id===selectedPersonId)) selectedPersonId=null;
+  list.innerHTML=people.map(p=>`<li data-id="${p.id}" class="${p.id===selectedPersonId?'active':''}">${escapeHtml(p.name)} ${p.id===selectedPersonId?'<small>Dipilih</small>':''}</li>`).join("");
+  list.querySelectorAll("li[data-id]").forEach(li=>li.addEventListener("click",()=>{selectedPersonId=li.dataset.id;renderPeople();}));
+  updateSelected();
+}
+function updateSelected(){
+  const p=data.people.find(x=>x.id===selectedPersonId);
+  document.getElementById("selectedPerson").textContent="Nama terpilih: "+(p?p.name:"belum ada");
+}
+function renderFilterPeople(){
+  const sel=document.getElementById("filterPerson"), old=sel.value, gid=document.getElementById("filterGroup").value;
+  const people=data.people.filter(p=>!gid||p.groupId===gid);
+  sel.innerHTML='<option value="">Semua nama</option>'+people.map(p=>`<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("");
+  if(people.some(p=>p.id===old))sel.value=old;
+}
+function renderDebts(){
+  const gid=document.getElementById("filterGroup").value;
+  const day=document.getElementById("filterDate").value;
+  const pid=document.getElementById("filterPerson").value;
+  const rows=data.debts.filter(d=>{
+    const p=data.people.find(x=>x.id===d.personId);
+    return p && (!gid||p.groupId===gid) && (!day||d.date===day) && (!pid||p.id===pid);
+  }).sort((a,b)=>b.date.localeCompare(a.date));
+  const tbody=document.getElementById("debtRows");
+  if(!rows.length) tbody.innerHTML='<tr><td colspan="7" class="empty">Tidak ada catatan hutang untuk filter ini.</td></tr>';
+  else tbody.innerHTML=rows.map(d=>{
+    const p=data.people.find(x=>x.id===d.personId), g=p&&data.groups.find(x=>x.id===p.groupId);
+    return `<tr><td>${d.date}</td><td>${escapeHtml(g?g.name:"-")}</td><td>${escapeHtml(p?p.name:"-")}</td><td>${escapeHtml(d.food)}</td><td class="amount">${rupiah(d.amount)}</td><td>${escapeHtml(d.note||"-")}</td><td><div class="actions"><button class="danger" data-delete="${d.id}">Hapus</button></div></td></tr>`;
+  }).join("");
+  tbody.querySelectorAll("[data-delete]").forEach(btn=>btn.addEventListener("click",()=>{
+    const debt=data.debts.find(x=>x.id===btn.dataset.delete);
+    if(debt && confirm("Hapus catatan hutang ini?")){data.debts=data.debts.filter(x=>x.id!==debt.id);persist();renderDebts();}
+  }));
+  document.getElementById("total").textContent=rupiah(rows.reduce((sum,d)=>sum+d.amount,0));
+  document.getElementById("count").textContent=rows.length;
+}
+document.getElementById("addGroup").addEventListener("click",()=>{
+  const input=document.getElementById("groupName"),name=input.value.trim();
+  if(!name)return alert("Masukkan nama kelompok.");
+  if(data.groups.some(g=>g.name.toLowerCase()===name.toLowerCase()))return alert("Nama kelompok sudah ada.");
+  const group={id:id(),name};data.groups.push(group);persist();input.value="";renderGroups();document.getElementById("groupSelect").value=group.id;renderPeople();
+});
+document.getElementById("groupSelect").addEventListener("change",()=>{selectedPersonId=null;renderPeople();});
+document.getElementById("addPerson").addEventListener("click",()=>{
+  const gid=currentGroup(),input=document.getElementById("personName"),name=input.value.trim();
+  if(!gid)return alert("Pilih kelompok terlebih dahulu.");
+  if(!name)return alert("Masukkan nama anggota.");
+  if(data.people.some(p=>p.groupId===gid&&p.name.toLowerCase()===name.toLowerCase()))return alert("Nama sudah ada di kelompok ini.");
+  const person={id:id(),groupId:gid,name};data.people.push(person);persist();input.value="";selectedPersonId=person.id;renderPeople();renderFilterPeople();renderDebts();
+});
+document.getElementById("saveDebt").addEventListener("click",()=>{
+  const person=data.people.find(p=>p.id===selectedPersonId);
+  const dateValue=document.getElementById("debtDate").value;
+  const food=document.getElementById("food").value.trim();
+  const amount=Number(document.getElementById("amount").value);
+  const note=document.getElementById("note").value.trim();
+  if(!person)return alert("Pilih nama anggota terlebih dahulu.");
+  if(!dateValue)return alert("Pilih tanggal hutang.");
+  if(!food)return alert("Masukkan nama makanan.");
+  if(!Number.isSafeInteger(amount)||amount<=0)return alert("Jumlah hutang harus berupa angka bulat lebih dari 0.");
+  data.debts.push({id:id(),personId:person.id,date:dateValue,food,amount,note});
+  persist();
+  document.getElementById("food").value="";document.getElementById("amount").value="";document.getElementById("note").value="";
+  renderDebts();alert("Catatan hutang berhasil disimpan.");
+});
+["filterGroup","filterDate","filterPerson"].forEach(idName=>document.getElementById(idName).addEventListener("change",()=>{
+  if(idName==="filterGroup")renderFilterPeople();
+  renderDebts();
+}));
+document.getElementById("resetFilter").addEventListener("click",()=>{
+  document.getElementById("filterGroup").value="";
+  document.getElementById("filterDate").value="";
+  document.getElementById("filterPerson").value="";
+  renderFilterPeople();renderDebts();
+});
+document.getElementById("debtDate").value=new Date().toISOString().slice(0,10);
+renderGroups();
+</script>
+</body>
+</html>
